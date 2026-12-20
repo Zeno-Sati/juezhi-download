@@ -50,6 +50,9 @@
     text-decoration: none; cursor: pointer;
   }
   .btn:active { transform: scale(.98); }
+  .intro { margin: 16px 0 0; text-align: center; }
+  .intro video { width: 100%; max-width: 280px; aspect-ratio: 9 / 16; border-radius: 14px; border: 1px solid var(--line); background: #000; display: block; margin: 0 auto; }
+  .intro p { margin: 6px 0 0; color: var(--muted); font-size: 13px; }
   .meta { margin: 8px 0 0; color: var(--muted); font-size: 13px; }
   .note { margin: 7px 0 0; font-size: 13px; color: var(--muted); }
   body.in-wechat .note-wechat { color: var(--accent); font-weight: 600; }
@@ -71,6 +74,11 @@
     <h1>觉知 / Awareness App</h1>
     <p class="slogan">在每一个当下，照见自己<br><span class="en">Mindfulness in every moment</span></p>
   </header>
+
+  <section class="intro">
+    <video src="intro.mp4" poster="intro-cover.jpg" controls playsinline webkit-playsinline x5-playsinline preload="none"></video>
+    <p>1 分 45 秒看懂觉知 · 看完往下点下载<br><span class="en">A 1:45 intro · download below</span></p>
+  </section>
 
   <section class="download">
     <a class="btn" id="download" href="/juezhi.apk" download="juezhi.apk">下载 / Download</a>
