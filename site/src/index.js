@@ -29,6 +29,29 @@ async function latestRelease(ctx) {
   return info;
 }
 
+// 介绍视频：静态文件不支持按段取（Range），苹果手机的播放器没有它就不播。这里按段切给它（2026-12-19）。
+async function videoWithRange(request, env) {
+  const file = await env.ASSETS.fetch(new Request(new URL('/intro.mp4', request.url)));
+  if (!file.ok) return file;
+  const body = await file.arrayBuffer();
+  const total = body.byteLength;
+  const headers = new Headers({'Content-Type': 'video/mp4', 'Accept-Ranges': 'bytes', 'Cache-Control': 'public, max-age=86400'});
+  const match = /^bytes=(\d*)-(\d*)$/.exec(request.headers.get('Range') || '');
+  if (!match || (match[1] === '' && match[2] === '')) {
+    headers.set('Content-Length', String(total));
+    return new Response(request.method === 'HEAD' ? null : body, {status: 200, headers});
+  }
+  let start = match[1] === '' ? Math.max(0, total - Number(match[2])) : Number(match[1]);
+  let end = match[1] === '' || match[2] === '' ? total - 1 : Math.min(Number(match[2]), total - 1);
+  if (start >= total || start > end) {
+    headers.set('Content-Range', `bytes */${total}`);
+    return new Response(null, {status: 416, headers});
+  }
+  headers.set('Content-Range', `bytes ${start}-${end}/${total}`);
+  headers.set('Content-Length', String(end - start + 1));
+  return new Response(request.method === 'HEAD' ? null : body.slice(start, end + 1), {status: 206, headers});
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
@@ -70,6 +93,7 @@ export default {
       headers.set('Cache-Control', 'public, max-age=3600');
       return new Response(upstream.body, {status: 200, headers});
     }
+    if (url.pathname === '/intro.mp4') return videoWithRange(request, env);
     return env.ASSETS.fetch(request);
   },
 };
