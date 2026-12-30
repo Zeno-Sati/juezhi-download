@@ -119,6 +119,7 @@
       window.scrollTo({top: 0, behavior: 'smooth'});
     });
   }
+  fetch('/seen', {method: 'POST', keepalive: true}).catch(() => {});
   fetch('/info.json').then((r) => r.ok ? r.json() : null).then((info) => {
     if (!info || !info.version) return;
     const mb = info.size ? ` · ${Math.round(info.size / 1048576)} MB` : '';

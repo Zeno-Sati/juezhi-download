@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>觉知下载统计</title>
+<link rel="icon" href="logo.png">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #fbf4ea; color: #3b2a1e; font: 17px/1.6 -apple-system, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif; }
+  main { max-width: 560px; margin: 0 auto; padding: 20px 16px 48px; }
+  h1 { font-size: 22px; margin: 4px 0 14px; }
+  h2 { font-size: 18px; margin: 26px 0 8px; }
+  .big { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .big div { background: #fffaf3; border: 1px solid #ecdcc8; border-radius: 14px; padding: 12px 6px; text-align: center; font-size: 15px; }
+  .big b { display: block; font-size: 32px; line-height: 1.2; color: #a94f12; }
+  table { width: 100%; border-collapse: collapse; background: #fffaf3; }
+  th, td { padding: 9px 10px; border-bottom: 1px solid #ecdcc8; text-align: right; font-variant-numeric: tabular-nums; }
+  th { font-size: 15px; } th:first-child, td:first-child { text-align: left; }
+  .note { font-size: 15px; color: #5f4c3e; margin-top: 22px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>觉知下载统计</h1>
+  <p id="message">正在读取…</p>
+  <div id="content" hidden>
+    <div class="big">
+      <div>今天下载<b id="today"></b></div>
+      <div>近 7 天<b id="week"></b></div>
+      <div>一共<b id="total"></b></div>
+    </div>
+    <h2>每天</h2>
+    <table><thead><tr><th>日期</th><th>打开下载页</th><th>下载</th></tr></thead><tbody id="days"></tbody></table>
+    <h2>每个版本</h2>
+    <table><thead><tr><th>版本</th><th>下载</th></tr></thead><tbody id="versions"></tbody></table>
+    <p class="note">日期按北京时间。记的是开始下载的次数，不是人数，也不代表装好了。看过这一页的浏览器，以后自己下载不算进去。测试版另外列，不算在上面的数字里。</p>
+  </div>
+</main>
+<script>
+  // 钥匙放在网址 # 后面，浏览器不会把它发给任何网站；第一次打开后记在这台手机里。
+  const KEY = 'juezhi-stats-key';
+  if (location.hash.length > 1) localStorage.setItem(KEY, location.hash.slice(1));
+  const $ = (id) => document.getElementById(id);
+  const row = (cells) => { const tr = document.createElement('tr'); for (const c of cells) { const td = document.createElement('td'); td.textContent = c; tr.append(td); } return tr; };
+  const sum = (rows) => rows.reduce((a, r) => a + r.n, 0);
+  fetch('/stats.json', {headers: {Authorization: `Bearer ${localStorage.getItem(KEY) || ''}`}}).then(async (r) => {
+    if (r.status === 403) throw new Error('这一页只有主人能看。请用完整的链接打开。');
+    if (!r.ok) throw new Error('暂时读不到，等一下再打开。');
+    const {today, rows} = await r.json();
+    const downloads = rows.filter((r) => r.kind === 'download');
+    const weekStart = new Date(Date.parse(today) - 6 * 864e5).toISOString().slice(0, 10);
+    $('today').textContent = sum(downloads.filter((r) => r.day === today));
+    $('week').textContent = sum(downloads.filter((r) => r.day >= weekStart));
+    $('total').textContent = sum(downloads);
+    for (const day of [...new Set([today, ...rows.filter((r) => r.kind !== 'test').map((r) => r.day)])]) {
+      const of = (kind) => sum(rows.filter((r) => r.day === day && r.kind === kind));
+      $('days').append(row([day, of('view'), of('download')]));
+    }
+    const versions = [...new Set(downloads.map((r) => r.version))].sort((a, b) => b.localeCompare(a, 'en', {numeric: true}));
+    for (const v of versions) $('versions').append(row([v, sum(downloads.filter((r) => r.version === v))]));
+    $('versions').append(row(['测试版', sum(rows.filter((r) => r.kind === 'test'))]));
+    $('message').hidden = true; $('content').hidden = false;
+  }).catch((error) => { $('message').textContent = error instanceof TypeError ? '网络不通，等一下再打开。' : error.message; });
+</script>
+</body>
+</html>
